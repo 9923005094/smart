@@ -1,0 +1,136 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                                                                              ║
+║  CAMERA FRAME BUFFER NULL FIX - QUICK START                                ║
+║                                                                              ║
+║  Problem: [ERROR] Frame buffer null! (repeated every 5 seconds)            ║
+║  Root Cause: GPIO 32-36, 39 (camera pins) used as IR sensors               ║
+║  Solution: GPIO configuration already fixed                                ║
+║                                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+WHAT WAS WRONG:
+═══════════════
+IR sensors:
+  ✗ IR1 on GPIO 32   (this is Camera POWER DOWN!)
+  ✗ IR2 on GPIO 35   (this is Camera data Y9!)
+  ✗ IR3 on GPIO 34   (this is Camera data Y8!)
+  ✗ IR4 on GPIO 39   (this is Camera data Y7!)
+  ✗ IR5 on GPIO 36   (this is Camera data Y6!)
+
+Result: Camera can't get frames!
+
+
+WHAT'S FIXED NOW:
+═════════════════
+IR sensors:
+  ✓ IR1 = GPIO 2     (safe!)
+  ✓ IR2 = GPIO 25    (safe!)
+  ✓ IR3 = GPIO 13    (safe!)
+  ✓ IR4 = GPIO 14    (safe!)
+  ✓ IR5 = GPIO 15    (safe!)
+
+Servo:
+  ✓ GPIO 12 (unchanged)
+
+Camera:
+  ✓ Now has exclusive control of GPIO 0, 5, 18-27, 32, 34-36, 39
+
+
+STEP 1: UPDATE CODE
+═══════════════════
+✓ Already done! ESP32_CAM_PSRAM_FIX.ino updated with new GPIO pins
+
+
+STEP 2: VERIFY ARDUINO IDE
+════════════════════════════
+Before uploading, check Tools menu:
+
+☑ Board: AI Thinker ESP32-CAM
+☑ Flash Size: 4MB
+☑ Partition Scheme: Huge APP (3MB No OTA/1MB SPIFFS)  ← Important!
+☑ PSRAM: Enabled                                       ← Important!
+☑ Core Debug Level: None
+☑ Upload Speed: 115200
+
+
+STEP 3: UPLOAD
+═══════════════
+1. Connect ESP32-CAM via USB
+2. Hold pins: GND + GPIO0 (for 10 seconds)
+3. Click: Upload button
+4. Keep holding until upload finishes
+5. Release pins
+6. Click: RST button on board
+
+
+STEP 4: MONITOR RESULTS
+════════════════════════
+Open: Tools → Serial Monitor (115200 baud)
+
+Look for:
+✓ [SUCCESS] Frame captured: 8234 bytes         (GOOD!)
+✓ [INFO] Base64 encoded: 10972 chars           (GOOD!)
+✓ [IR] S1:3200 S2:800 S3:3100 S4:2900 S5:900  (GOOD!)
+
+NOT:
+✗ [ERROR] Frame buffer null! Heap: ...         (BAD!)
+
+
+EXPECTED FULL OUTPUT:
+══════════════════════
+
+[STEP 3/4] Initializing camera...
+[INFO] Free heap before init: 258560 bytes
+[SUCCESS] Camera initialized!
+.....
+[SUCCESS] Camera Ready and Warmed Up!
+[INFO] Free heap after init: 189440 bytes
+
+========== DATA TRANSMISSION CYCLE ==========
+[HEAP] Free: 189440 bytes, PSRAM: 4210688 bytes
+[CAPTURE] Attempting to get frame buffer...
+[SUCCESS] Frame captured: 8234 bytes          ← GOAL!
+[INFO] Base64 encoded: 10972 chars (Success: 1 times)
+[IR] S1:3200 S2:800 S3:3100 S4:2900 S5:900
+[SEND] Uploading IR sensor data...
+[SUCCESS] HTTP 200 - IR data sent
+[CYCLE] Complete
+
+========== DATA TRANSMISSION CYCLE ==========
+(Repeats every 5 seconds - frame buffer working!)
+
+
+IF STILL FAILING:
+════════════════
+
+Option 1: Check settings are saved
+  Tools → Board → Select "AI Thinker ESP32-CAM" again
+  (This forces Arduino to re-read all Tool settings)
+
+Option 2: Full reset
+  Tools → Erase All Flash Before Sketch Upload → ON
+  Upload again
+
+Option 3: USB power issue
+  Try different USB port
+  Try USB cable known to work (not just data cable)
+  Use powered USB hub if laptop port is weak
+
+
+DOCUMENTATION:
+═══════════════
+Read: GPIO_CONFLICT_FIX.txt (detailed explanation)
+      ARDUINO_IDE_SETTINGS_FIX.txt (IDE setup)
+
+
+KEY POINT:
+═══════════
+PSRAM + GPIO conflict fix = Camera works!
+
+If you didn't update PSRAM setting in Tools, go do that first!
+If GPIO pins show OLD values (32,35,34,39,36), reload ESP32_CAM_PSRAM_FIX.ino
+
+
+═══════════════════════════════════════════════════════════════════════════════
+Upload now with these fixes. Camera frame buffer should work! ✓
+═══════════════════════════════════════════════════════════════════════════════

@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking - Admin Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1024px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* PENDING IMAGE CARD */
+        .pending-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .pending-header {
+            background: #ff6b6b;
+            color: white;
+            padding: 15px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pending-count {
+            background: rgba(255,255,255,0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .pending-body {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .image-container {
+            background: #f5f5f5;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            aspect-ratio: 4/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .image-container.empty {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .image-meta {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .image-meta p {
+            margin: 5px 0;
+            color: #666;
+        }
+
+        .image-meta strong {
+            color: #333;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-approve {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-approve:hover:not(:disabled) {
+            background: #45a049;
+        }
+
+        .btn-reject {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-reject:hover:not(:disabled) {
+            background: #da190b;
+        }
+
+        .btn-refresh {
+            background: #2196f3;
+            color: white;
+            padding: 8px 16px;
+        }
+
+        /* HISTORY CARD */
+        .history-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-header {
+            background: #2196f3;
+            color: white;
+            padding: 15px;
+            font-weight: bold;
+        }
+
+        .history-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .history-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            border-left: 4px solid #ddd;
+        }
+
+        .history-item.approved {
+            background: #e8f5e9;
+            border-left-color: #4caf50;
+        }
+
+        .history-item.rejected {
+            background: #ffebee;
+            border-left-color: #f44336;
+        }
+
+        .history-item .badge {
+            font-weight: bold;
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            margin-right: 8px;
+        }
+
+        .history-item.approved .badge {
+            background: #4caf50;
+            color: white;
+        }
+
+        .history-item.rejected .badge {
+            background: #f44336;
+            color: white;
+        }
+
+        .history-item .time {
+            color: #999;
+            font-size: 11px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.show {
+            display: block;
+        }
+
+        .toast.success {
+            background: #4caf50;
+        }
+
+        .toast.error {
+            background: #f44336;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🅿️ Smart Parking System</h1>
+            <p>Admin Entry Approval Dashboard</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content">
+            <!-- Pending Image -->
+            <div class="pending-card">
+                <div class="pending-header">
+                    Entry Approval
+                    <span class="pending-count" id="pending-count">
+                        ⏳ <span id="count-value">Loading...</span>
+                    </span>
+                </div>
+                <div class="pending-body">
+                    <div id="pending-content">
+                        <div class="empty-state">
+                            <div class="spinner"></div>
+                            Loading...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History -->
+            <div class="history-card">
+                <div class="history-header">
+                    Approval History
+                </div>
+                <div class="history-body" id="history-content">
+                    <div class="empty-state">Loading history...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentImageId = null;
+        let autoRefreshInterval = null;
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[INIT] Dashboard loaded');
+            loadPendingImage();
+            loadHistory();
+            
+            // Auto-refresh every 3 seconds
+            autoRefreshInterval = setInterval(() => {
+                loadPendingImage();
+                loadHistory();
+            }, 3000);
+        });
+
+        // ==================== LOAD PENDING IMAGE ====================
+        function loadPendingImage() {
+            fetch('/api/images/pending')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('[FETCH] Pending images:', data);
+                    
+                    document.getElementById('count-value').textContent = data.pending_count;
+                    
+                    if (data.images.length === 0) {
+                        document.getElementById('pending-content').innerHTML = `
+                            <div class="empty-state">
+                                ✓ No pending entries<br>
+                                <small>All entries processed</small>
+                            </div>
+                        `;
+                        currentImageId = null;
+                    } else {
+                        const image = data.images[0];
+                        currentImageId = image.id;
+                        
+                        const timestamp = new Date(image.created_at).toLocaleString();
+                        
+                        document.getElementById('pending-content').innerHTML = `
+                            <div class="image-container">
+                                <img src="/api/images/${image.id}/raw?t=${Date.now()}" alt="Entry image" onerror="this.style.display='none'">
+                                <div class="empty-state" id="image-fallback">
+                                    📷 Image loading...
+                                </div>
+                            </div>
+                            
+                            <div class="image-meta">
+                                <p><strong>Device:</strong> ${image.device_id}</p>
+                                <p><strong>Signal:</strong> ${image.rssi} dBm</p>
+                                <p><strong>Time:</strong> ${timestamp}</p>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="btn btn-approve" onclick="approveImage('${image.id}')">
+                                    ✓ Approve Entry
+                                </button>
+                                <button class="btn btn-reject" onclick="rejectImage('${image.id}')">
+                                    ✗ Reject
+                                </button>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('[ERROR] Failed to load pending:', error);
+                    document.getElementById('pending-content').innerHTML = `
+                        <div class="empty-state">
+                            ⚠️ Error loading images<br>
+                            <small>${error.message}</small>
+                        </div>
+                    `;
+                });
+        }
+
+        // ==================== APPROVE IMAGE ====================
+        function approveImage(imageId) {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Processing...';
+            
+            fetch(`/approve/${imageId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    admin: 'admin'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('[APPROVE] Success:', data);
+                showToast('✓ Entry approved! Gate opening...', 'success');
+                
+                setTimeout(() => {
+                    loadPendingImage();
+                    loadHistory();
+                }, 1000);
+            })
+            .catch(error => {
+                console.error('[ERROR] Approve failed:', error);
+                showToast('✗ Error approving entry', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '✓ Approve Entry';
+            });
+        }
+
+        // ==================== REJECT IMAGE ====================
+        function rejectImage(imageId) {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Processing...';
+            
+            fetch(`/reject/${imageId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    admin: 'admin'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('[REJECT] Success:', data);
+                showToast('✗ Entry rejected', 'success');
+                
+                setTimeout(() => {
+                    loadPendingImage();
+                    loadHistory();
+                }, 1000);
+            })
+            .catch(error => {
+                console.error('[ERROR] Reject failed:', error);
+                showToast('✗ Error rejecting entry', 'error');
+                btn.disabled = false;
+                btn.innerHTML = '✗ Reject';
+            });
+        }
+
+        // ==================== LOAD HISTORY ====================
+        function loadHistory() {
+            // In real app, get from backend
+            // For now, show placeholder
+            const historyContent = document.getElementById('history-content');
+            
+            // Check if we have any recent approvals/rejections
+            fetch('/api/images/pending')
+                .then(response => response.json())
+                .then(data => {
+                    // Build history from recent images
+                    // This is simplified - in production, query all images with status != pending
+                    
+                    if (data.images.length === 0) {
+                        historyContent.innerHTML = `
+                            <div class="empty-state">
+                                📋 No history yet<br>
+                                <small>Approvals will appear here</small>
+                            </div>
+                        `;
+                    }
+                })
+                .catch(error => {
+                    console.error('[ERROR] Failed to load history:', error);
+                });
+        }
+
+        // ==================== SHOW TOAST ====================
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ==================== PAGE CLEANUP ====================
+        window.addEventListener('beforeunload', function() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        });
+    </script>
+</body>
+</html>

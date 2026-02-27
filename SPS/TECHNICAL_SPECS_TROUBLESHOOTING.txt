@@ -1,0 +1,473 @@
+================================================================================
+ESP32-CAM TECHNICAL SPECIFICATIONS & TROUBLESHOOTING
+================================================================================
+
+HARDWARE SPECIFICATIONS
+================================================================================
+
+MCU: ESP32 (Xtensa dual-core 32-bit processor)
+  - CPU Clock: 240 MHz
+  - RAM: 520 KB SRAM
+  - Flash: 4 MB (built-in)
+  - WiFi: 802.11 b/g/n (2.4 GHz)
+
+CAMERA: OV2640
+  - Resolution: 2MP (1600x1200)
+  - Output Format: JPEG
+  - Frame rate: Up to 15 FPS
+  - Active frame size: 320x240 (QVGA) for this project
+  - Lens focal: 2.8mm
+  - Field of View: ~60°
+
+GPIO PINS USED IN THIS PROJECT:
+  - GPIO 12: Servo PWM signal
+  - GPIO 32: IR Sensor S1 (ADC channel 4)
+  - GPIO 35: IR Sensor S2 (ADC channel 7)
+  - GPIO 34: IR Sensor S3 (ADC channel 6)
+  - GPIO 39: IR Sensor S4 (ADC channel 3)
+  - GPIO 36: IR Sensor S5 (ADC channel 0)
+  - GPIO 4: Status LED (optional)
+  - GPIO 1: UART TX
+  - GPIO 3: UART RX
+
+POWER SPECIFICATIONS:
+  - Operating Voltage: 5V USB or 3.3V GPIO
+  - Current Draw (WiFi active): ~80-160 mA
+  - Current Draw (WiFi + Camera): ~200-250 mA
+  - Camera power: ~100 mA peak
+  - Total recommended: 500mA minimum PSU
+
+SERVO MOTOR:
+  - Operating Voltage: 5-6V DC
+  - Stall Current: 500-900mA
+  - Stall Torque: 2.5-5 kg*cm
+  - Speed: 0.10-0.16 sec/60°
+  - PWM Signal: 50Hz, 1ms-2ms pulse width
+  - Pin: GPIO 12
+
+IR SENSORS (x5):
+  - Type: Analog IR distance sensors
+  - Operating Voltage: 5V DC
+  - Output: Analog voltage 0-5V
+  - Detection Range: 2cm-30cm (adjustable)
+  - Response Time: ~200ms
+  - Typical Resistance: 100-2000Ω (surface dependent)
+  - ADC Resolution: 12-bit (0-4095 digital)
+
+================================================================================
+COMMUNICATION PROTOCOLS
+================================================================================
+
+WIFI:
+  - Standard: 802.11 b/g/n
+  - Frequency: 2.4 GHz
+  - Security: WPA2-PSK, WEP
+  - Data rate: 11 Mbps (802.11b), 54 Mbps (802.11g)
+  - Range: ~30-50 meters (indoor)
+
+HTTP:
+  - Protocol: HTTP/1.1
+  - Method: POST, GET
+  - Port: 5000
+  - Content-Type: application/json
+  - Timeout: 10 seconds
+
+UART (Serial Monitor):
+  - Baud Rate: 115200
+  - Data Bits: 8
+  - Stop Bits: 1
+  - Parity: None
+  - Flow Control: None
+
+JSON DATA FORMATS:
+================================================================================
+
+1. FACE DETECTION POST REQUEST:
+{
+  "timestamp": "2024-01-15T14:30:45Z",
+  "face_detected": true,
+  "confidence": 0.92,
+  "detection_count": 125,
+  "image_base64": "iVBORw0KGgoAAAANSUhEUgAAAAUA...",
+  "image_size": 12548,
+  "esp32_id": "ESP32-CAM-001"
+}
+
+2. IR SENSOR POST REQUEST:
+{
+  "timestamp": "2024-01-15T14:30:45Z",
+  "slots": [
+    {"slot": 1, "occupied": false, "raw_value": 3200, "threshold": 1500},
+    {"slot": 2, "occupied": true, "raw_value": 800, "threshold": 1500},
+    {"slot": 3, "occupied": false, "raw_value": 3100, "threshold": 1500},
+    {"slot": 4, "occupied": false, "raw_value": 2900, "threshold": 1500},
+    {"slot": 5, "occupied": true, "raw_value": 900, "threshold": 1500}
+  ],
+  "available_slots": 3,
+  "total_slots": 5,
+  "esp32_id": "ESP32-CAM-001"
+}
+
+3. BACKEND RESPONSE:
+{
+  "status": "success",
+  "action": "open_gate",
+  "duration": 5,
+  "message": "Access granted"
+}
+
+================================================================================
+CALIBRATION GUIDE
+================================================================================
+
+IR SENSOR THRESHOLD CALIBRATION:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Current setting: IR_THRESHOLD = 1500
+
+Step 1: Find baseline values
+  - Place ESP32 in parking area
+  - With no car in slot: Record RMS-5 raw values
+  - With car parked in slot: Record raw values
+  - Calculate: (no_car_value + car_value) / 2
+
+Step 2: Determine threshold
+  - Threshold = (no_car_value + car_value) / 2
+  - Example: (3200 + 800) / 2 = 2000
+  - Update line 82: const int IR_THRESHOLD = 2000;
+
+Step 3: Test and adjust
+  - Recompile and upload
+  - Test with vehicles
+  - Adjust if false positives occur
+
+Step 4: Store calibration
+  - Each location may need different thresholds
+  - Create a calibration table in comments
+
+FACE DETECTION CONFIDENCE TUNING:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Current setting: Simulated detection (50% probability)
+
+To integrate real face recognition:
+1. Add tensorflow/edge-impulse library
+2. Train model on parking entry photos
+3. Replace performFaceDetection() function
+4. Return actual confidence score (0.0-1.0)
+
+Minimum confidence thresholds:
+  - High security: 0.95+ (very strict)
+  - Normal parking: 0.85-0.95 (recommended)
+  - Low security: 0.75-0.85 (more lenient)
+
+SERVO CALIBRATION:
+━━━━━━━━━━━━━━━━
+
+Current settings (lines 48-51):
+  PWM_FREQUENCY = 50 Hz (standard servo)
+  PWM_RESOLUTION = 16-bit
+  SERVO_OPEN_DUTY = 4915 (90°)
+  SERVO_CLOSE_DUTY = 3276 (0°)
+
+If servo doesn't open to full 90°:
+  1. Monitor servo angle with code
+  2. Formula: duty_value = (angle / 180) * max_duty + min_offset
+  3. For 16-bit PWM: max_duty = 65535
+  4. Adjust SERVO_OPEN_DUTY incrementally
+
+Continuous test cycle (for calibration):
+  - Open gate (90°)
+  - Wait 2 seconds
+  - Close gate (0°)
+  - Wait 2 seconds
+  - Repeat
+
+================================================================================
+POWER DELIVERY & ELECTRICAL NOTES
+================================================================================
+
+ESP32-CAM POWER CONSUMPTION:
+┌─────────────────────────┬──────────┬─────────┐
+│ State                   │ Voltage  │ Current │
+├─────────────────────────┼──────────┼─────────┤
+│ Idle (WiFi off)         │ 5V USB   │ 20 mA   │
+│ WiFi connected passive  │ 5V USB   │ 80 mA   │
+│ WiFi + scanning         │ 5V USB   │ 120 mA  │
+│ Camera capture          │ 5V USB   │ 150 mA  │
+│ WiFi + Camera active    │ 5V USB   │ 250 mA  │
+│ Peak (all sensors on)   │ 5V USB   │ 300 mA  │
+└─────────────────────────┴──────────┴─────────┘
+
+RECOMMENDED POWER SUPPLY:
+  - Minimum: 500mA at 5V
+  - Recommended: 1-2A at 5V (provides headroom)
+  - Type: Regulated USB power adapter
+
+SERVO POWER REQUIREMENTS:
+  - MUST be separate 5-6V supply
+  - DO NOT connect to ESP32 power
+  - Minimum: 1A capacity
+  - Typical draw: 500mA stall current
+  - Peak current when moving: 1A
+
+WIRING RECOMMENDATIONS:
+  - Use 18 AWG wire for servo power
+  - Use 24 AWG wire for signal lines
+  - Keep signal wires away from power wires
+  - Add ferrite cores on WiFi antenna area
+  - Common ground all power supplies
+
+CAPACITOR PLACEMENT:
+  - 100µF electrolytic across ESP32 power pins
+  - 10µF electrolytic across servo power
+  - Helps stabilize voltage during current spikes
+
+================================================================================
+TROUBLESHOOTING MATRIX
+================================================================================
+
+PROBLEM: ESP32 not detected by Arduino IDE
+SOLUTION:
+  ✓ Install CH340 driver (common USB-UART chip)
+  ✓ Try different USB port
+  ✓ Try different USB cable (some cables are charge-only)
+  ✓ Hold RST button while plugging USB
+  ✓ Update Arduino IDE to latest version
+
+PROBLEM: Upload fails with "Failed to connect"
+SOLUTION:
+  ✓ Hold IO0+GND for 10+ seconds during upload
+  ✓ Release pins after seeing "Hard resetting via RTS pin"
+  ✓ Build automatic reset circuit (see wiring diagram)
+  ✓ Check CPU frequency set to 240 MHz
+  ✓ Try upload speed 115200
+
+PROBLEM: Serial monitor shows garbled text
+SOLUTION:
+  ✓ Check baud rate is 115200 (not 9600)
+  ✓ Click RST button on board
+  ✓ Try different USB cable
+  ✓ Check COM port in Devices Manager
+
+PROBLEM: Camera not initializing
+ERROR: "Failed to initialize camera" in serial
+SOLUTION:
+  ✓ Remove protective plastic lens cover
+  ✓ Ensure camera ribbon cable is fully inserted
+  ✓ Check camera isn't damaged (look for bent pins)
+  ✓ Try reducing FRAMESIZE to QVGA (line 108)
+  ✓ Try lowering JPEG_QUALITY to 12-15
+  ✓ Reflow solder joints on camera module
+  ✓ Test with known working ESP32-CAM board
+
+PROBLEM: WiFi won't connect
+ERROR: "WiFi connection failed" in serial
+SOLUTION:
+  ✓ Check SSID spelling (exactly matches your network)
+  ✓ Check password has no special characters
+  ✓ Verify WiFi is 2.4 GHz (not 5 GHz only)
+  ✓ Check WiFi router is powered on
+  ✓ Move ESP32 within 10 meters of router
+  ✓ Reboot WiFi router
+  ✓ Try with WiFi hotspot from phone
+  ✓ Add WiFi.mode(WIFI_STA) before WiFi.begin()
+
+PROBLEM: Backend HTTP connection fails
+ERROR: "Failed to connect to backend" or HTTP 0
+SOLUTION:
+  ✓ Verify Flask server is running (check terminal)
+  ✓ Check server IP with: ipconfig (Windows)
+  ✓ Ping server from same WiFi: ping 192.168.1.X
+  ✓ Check firewall allows port 5000
+  ✓ Verify URL format: http://192.168.1.50:5000
+  ✓ Try shorter timeout (30s to 10s first)
+  ✓ Disable firewall temporarily for testing
+  ✓ Check if server is running in different network
+
+PROBLEM: IR sensors always show same value
+ERROR: "S1: AVAILABLE (Value: 4095)" for all sensors
+SOLUTION:
+  ✓ Check GPIO pin connections
+  ✓ Verify 5V power to all sensors
+  ✓ Check sensor wiring (signal wire to correct pin)
+  ✓ Use multimeter: measure voltage on signal pins
+  ✓ Try sensor on different GPIO pin
+  ✓ Adjust IR_THRESHOLD (line 82)
+  ✓ Check sensor isn't damaged or covered
+  ✓ Ensure sensor has clear line of sight
+
+PROBLEM: Servo doesn't move
+ERROR: "Opening gate" in serial, but servo silent
+SOLUTION:
+  ✓ Check 5-6V external power supply connected
+  ✓ Verify servo signal wire on GPIO 12
+  ✓ Check servo power is separate (NOT ESP32)
+  ✓ Measure voltage with multimeter: should be 5V
+  ✓ Test servo with external 5V power supply directly
+  ✓ Try connecting to different servo
+  ✓ Check PWM pins aren't conflicting
+  ✓ Reflow servo connector solder joints
+
+PROBLEM: Image capture fails
+ERROR: "Failed to capture image" or "Camera timeout"
+SOLUTION:
+  ✓ Check available RAM: minimize global buffers
+  ✓ Reduce image resolution further (QVGA → CIF)
+  ✓ Reduce JPEG quality from 12 to 25
+  ✓ Increase capture timeout from 3s to 5s
+  ✓ Add delay between captures (100ms minimum)
+  ✓ Check if camera module has thermal issues
+  ✓ Disable other I2C devices temporarily
+  ✓ Try different camera module if available
+
+PROBLEM: High latency or timeouts
+ERROR: "HTTP request timeout" after 10 seconds
+SOLUTION:
+  ✓ Move ESP32 closer to WiFi router
+  ✓ Check WiFi signal strength (RSSI should be > -50 dBm)
+  ✓ Reduce image quality/resolution
+  ✓ Compre image compression ratio
+  ✓ Increase HTTP timeout in code (line 315)
+  ✓ Check if router has rate limiting
+  ✓ Try wired connection near router
+  ✓ Check if other devices are flooding network
+
+PROBLEM: Random reboots/brownout resets
+ERROR: "Brownout detector triggered" in serial
+SOLUTION:
+  ✓ CRITICAL: Power supply insufficient
+  ✓ Use 500mA+ 5V power supply (not USB hub)
+  ✓ Add 100µF capacitor across power pins
+  ✓ Move power supply closer to ESP32
+  ✓ Use thicker wires (18 AWG for power)
+  ✓ Check USB cable not damaged
+  ✓ Disconnect servo momentarily (test without it)
+  ✓ Check for short circuits on board
+  ✓ Try powered USB hub instead of direct PC
+
+================================================================================
+PERFORMANCE OPTIMIZATION
+================================================================================
+
+IMAGE TRANSMISSION TIME:
+  - Current: 12KB image @ 12Mbps WiFi ≈ 8ms transmission
+  - Plus JSON header: ~500 bytes = 0.3ms
+  - Plus HTTP overhead: ~2ms
+  - Total: ~10ms per transmission
+
+TO OPTIMIZE FASTER CYCLES:
+  1. Reduce JPEG quality (line 109): from 12 to 20
+     Impact: Smaller file, less transmission time
+     
+  2. Reduce resolution (line 108): to FRAMESIZE_CIF (176x144)
+     Impact: Even smaller, but lower quality
+     
+  3. Skip sending image on every cycle:
+     Send face detection only every 2nd cycle
+     Send image only when face detected
+     
+  4. Add buffering:
+     Offload image encoding to background task
+     Use DMA for WiFi transmission
+
+MEMORY OPTIMIZATION:
+  - Current free heap: ~80-100 KB
+  - Base64 buffer uses ~17KB per image
+  - To reduce memory:
+    1. Use streaming base64 encoder
+    2. Send image in chunks (not all at once)
+    3. Use image compression algorithms
+    4. Consider sending raw JPEG instead of base64
+
+WIFI OPTIMIZATION:
+  - Set WiFi power save mode
+  - Use static IP (no DHCP delay)
+  - Keep WiFi on 2.4 GHz
+  - Reduce transmit power if interference
+  - Use fixed channel instead of auto-scan
+
+================================================================================
+ADVANCED DEBUGGING
+================================================================================
+
+Enable advanced logging in Arduino IDE:
+1. File → Preferences
+2. Set Core Debug Level to "Verbose"
+3. Recompile and upload
+4. Serial monitor shows low-level WiFi, HTTP details
+
+Add custom debug code:
+```cpp
+// Add to setup() for memory debugging
+Serial.print("Free heap: ");
+Serial.println(ESP.getFreeHeap());
+
+// Add to loop() for performance monitoring
+unsigned long cycle_start = millis();
+// ... rest of code ...
+unsigned long cycle_time = millis() - cycle_start;
+Serial.print("Cycle time: ");
+Serial.print(cycle_time);
+Serial.println(" ms");
+```
+
+Monitor WiFi signal strength:
+```cpp
+int signal_strength = WiFi.RSSI();
+Serial.print("Signal: ");
+Serial.println(signal_strength);
+// -30 to -67 good, -68 to -70 acceptable, below -71 weak
+```
+
+Check system crashes:
+```cpp
+void logRebootReason() {
+  uint32_t reason = esp_reset_reason();
+  Serial.print("Reset reason: ");
+  Serial.println(reason);
+  // 1=Power up, 3=Software, 4=Watch dog timer, etc.
+}
+```
+
+================================================================================
+EXPECTED I/O TIMING
+================================================================================
+
+Complete cycle timing (current configuration):
+
+Task                        Duration
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WiFi connection check       ~50ms (skipped if connected)
+Face detection              ~2000ms (simulated, real: 100-500ms)
+Image capture               ~1000ms
+Image encoding (base64)     ~500ms
+IR sensor reading           ~50ms
+JSON building               ~50ms
+HTTP POST face detection    ~2000ms
+HTTP POST slot status       ~2000ms
+Serial output               ~100ms
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Total cycle                 ~5700ms ≈ 5.7 seconds
+
+CYCLE FREQUENCY: One complete cycle every 5 seconds
+
+If cycle takes longer:
+  ✓ WiFi is slow (move closer to router)
+  ✓ Backend server is slow (check server load)
+  ✓ USB power insufficient (causing thermal throttling)
+  ✓ Image compression at limit (reduce resolution)
+
+If cycle is faster:
+  ✓ Check all data is actually being transmitted
+  ✓ Ensure face detection runs, not skipped
+  ✓ Verify IR sensors are being read all 5
+
+================================================================================
+
+For more help:
+- Espressif documentation: https://docs.espressif.com
+- Arduino forum: https://forum.arduino.cc
+- Project repository: ESP32_IOT_INTEGRATION_GUIDE.txt
+
+================================================================================

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking - Live Detection Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-bottom: 3px solid #00d4ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-light {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+            box-shadow: 0 0 10px #00ff88;
+        }
+
+        .status-light.offline {
+            background: #ff3333;
+            animation: pulse-red 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; box-shadow: 0 0 10px #ff3333; }
+            50% { opacity: 0.5; }
+        }
+
+        .header-right {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .stat-badge {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid #00d4ff;
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .stat-badge .value {
+            font-weight: bold;
+            color: #00ff88;
+            font-size: 16px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+            height: calc(100vh - 100px);
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* VIDEO PANEL */
+        .video-panel {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #00d4ff;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .video-header {
+            background: rgba(0, 212, 255, 0.2);
+            padding: 12px;
+            border-bottom: 1px solid #00d4ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-header h2 {
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .video-container {
+            flex: 1;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .video-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .video-container.loading::after {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #00d4ff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .video-error {
+            color: #ff6b6b;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* STATS PANEL */
+        .stats-panel {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #00d4ff;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .stats-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .stats-panel::-webkit-scrollbar-track {
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .stats-panel::-webkit-scrollbar-thumb {
+            background: #00d4ff;
+            border-radius: 4px;
+        }
+
+        .stat-box {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 4px solid #00d4ff;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .stat-box.warning {
+            border-left-color: #ff9800;
+            background: rgba(255, 152, 0, 0.1);
+        }
+
+        .stat-box.danger {
+            border-left-color: #ff3333;
+            background: rgba(255, 51, 51, 0.1);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #aaa;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .stat-unit {
+            font-size: 14px;
+            color: #00d4ff;
+            margin-left: 8px;
+        }
+
+        /* DETECTION HISTORY */
+        .detection-history {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #00d4ff;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detection-history h3 {
+            font-size: 14px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #00d4ff;
+        }
+
+        .detection-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .detection-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .detection-list::-webkit-scrollbar-thumb {
+            background: #00d4ff;
+            border-radius: 3px;
+        }
+
+        .detection-item {
+            background: rgba(0, 212, 255, 0.1);
+            border-left: 3px solid #00d4ff;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .detection-item.approved {
+            border-left-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .detection-time {
+            color: #aaa;
+            font-size: 11px;
+        }
+
+        .detection-count {
+            background: #00d4ff;
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 20px;
+            font-size: 13px;
+        }
+
+        /* BUTTONS */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-approve {
+            background: #00ff88;
+            color: #000;
+        }
+
+        .btn-approve:hover {
+            background: #00dd77;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.5);
+        }
+
+        .btn-reject {
+            background: #ff3333;
+            color: #fff;
+        }
+
+        .btn-reject:hover {
+            background: #ff5555;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.5);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* ALERTS */
+        .alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 51, 51, 0.9);
+            padding: 15px 20px;
+            border-radius: 8px;
+            display: none;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+            max-width: 300px;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .alert.success {
+            background: rgba(0, 255, 136, 0.9);
+            color: #000;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* LOADING STATE */
+        .disconnected {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .disconnected::after {
+            content: 'OFFLINE';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 51, 51, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <div class="header">
+        <h1>
+            <span class="status-light" id="status-light"></span>
+            🎥 Smart Parking - Live Detection
+        </h1>
+        <div class="header-right">
+            <div class="stat-badge">
+                <div class="value" id="fps-counter">--</div>
+                <div>FPS</div>
+            </div>
+            <div class="stat-badge">
+                <div class="value" id="detection-badge">0</div>
+                <div>DETECTIONS</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="container">
+        <!-- VIDEO FEED -->
+        <div class="video-panel">
+            <div class="video-header">
+                <h2>📹 Live Video Stream</h2>
+                <button class="btn" onclick="reconnectStream()" style="padding: 5px 10px; font-size: 11px;">Reconnect</button>
+            </div>
+            <div class="video-container loading">
+                <img src="" id="video-stream" alt="Loading stream..." style="display: none;">
+                <div class="video-error" style="display: none;" id="stream-error">
+                    <p>⚠️ Unable to connect to stream</p>
+                    <p style="font-size: 12px; margin-top: 10px;">Make sure ESP32 is powered on</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <!-- STATS -->
+            <div class="stats-panel" style="flex: 1;">
+                <div class="stat-box">
+                    <div class="stat-label">Frames Processed</div>
+                    <div style="font-size: 28px; font-weight: bold; color: #00ff88;" id="frame-count">0</div>
+                </div>
+
+                <div class="stat-box warning" id="detection-box" style="display: none;">
+                    <div class="stat-label">Objects Detected</div>
+                    <div style="font-size: 28px; font-weight: bold; color: #ff9800;" id="detection-count">0</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">ESP32 Status</div>
+                    <div style="font-size: 14px; color: #00ff88;" id="device-status">🟡 Connecting...</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Stream Quality</div>
+                    <div style="font-size: 14px; color: #00d4ff;">640x480 @ High</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Camera IP</div>
+                    <div style="font-size: 12px; color: #aaa; font-family: monospace;" id="camera-ip">Detecting...</div>
+                </div>
+            </div>
+
+            <!-- DETECTION HISTORY -->
+            <div class="detection-history" style="flex: 0.8;">
+                <h3>📊 Recent Detections</h3>
+                <div class="detection-list" id="detection-list">
+                    <div class="empty-state">Waiting for detections...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALERT -->
+    <div class="alert" id="alert"></div>
+
+    <script>
+        let lastFrameCount = 0;
+        let lastDetectionUpdate = 0;
+        let isStreamActive = false;
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('[INIT] Dashboard loaded');
+            
+            initStream();
+            updateStats();
+            updateDetectionHistory();
+            
+            // Auto-update stats every 2 seconds
+            setInterval(updateStats, 2000);
+            
+            // Auto-refresh detection history every 5 seconds
+            setInterval(updateDetectionHistory, 5000);
+        });
+
+        // ==================== INITIALIZE VIDEO STREAM ====================
+        function initStream() {
+            const videoImg = document.getElementById('video-stream');
+            const videoContainer = document.querySelector('.video-container');
+            const errorDiv = document.getElementById('stream-error');
+            
+            // Set image source - this will continuously load MJPEG stream
+            videoImg.src = '/stream?t=' + Date.now();
+            videoImg.style.display = 'block';
+            videoImg.onload = function() {
+                isStreamActive = true;
+                videoContainer.classList.remove('loading');
+                errorDiv.style.display = 'none';
+                updateStatusLight(true);
+            };
+            
+            videoImg.onerror = function() {
+                isStreamActive = false;
+                errorDiv.style.display = 'block';
+                updateStatusLight(false);
+            };
+        }
+
+        // ==================== RECONNECT STREAM ====================
+        function reconnectStream() {
+            const videoImg = document.getElementById('video-stream');
+            const videoContainer = document.querySelector('.video-container');
+            videoContainer.classList.add('loading');
+            videoImg.src = '/stream?t=' + Date.now();
+        }
+
+        // ==================== UPDATE STATUS LIGHT ====================
+        function updateStatusLight(online) {
+            const light = document.getElementById('status-light');
+            const status = document.getElementById('device-status');
+            
+            if (online) {
+                light.classList.remove('offline');
+                status.textContent = '🟢 Online';
+            } else {
+                light.classList.add('offline');
+                status.textContent = '🔴 Offline';
+            }
+        }
+
+        // ==================== UPDATE STATS ====================
+        function updateStats() {
+            fetch('/status')
+                .then(r => r.json())
+                .then(data => {
+                    // Update frame count
+                    const frameCount = data.framecount || 0;
+                    document.getElementById('frame-count').textContent = frameCount.toLocaleString();
+                    
+                    // Calculate FPS
+                    const framesDiff = frameCount - lastFrameCount;
+                    document.getElementById('fps-counter').textContent = Math.floor(framesDiff / 2);
+                    lastFrameCount = frameCount;
+                    
+                    // Update detection count
+                    const detections = data.detections || 0;
+                    document.getElementById('detection-badge').textContent = detections;
+                    document.getElementById('detection-count').textContent = detections;
+                    
+                    if (detections > 0) {
+                        document.getElementById('detection-box').style.display = 'block';
+                    }
+                    
+                    // Update camera IP
+                    if (data.stream) {
+                        const ip = data.stream.split('//')[1]?.split(':')[0];
+                        if (ip) {
+                            document.getElementById('camera-ip').textContent = ip;
+                        }
+                    }
+                    
+                    updateStatusLight(true);
+                })
+                .catch(err => {
+                    console.error('[ERROR] Status fetch failed:', err);
+                    updateStatusLight(false);
+                });
+        }
+
+        // ==================== UPDATE DETECTION HISTORY ====================
+        function updateDetectionHistory() {
+            fetch('/api/parking/detections/recent?limit=5')
+                .then(r => r.json())
+                .then(data => {
+                    const list = document.getElementById('detection-list');
+                    
+                    if (!data.detections || data.detections.length === 0) {
+                        list.innerHTML = '<div class="empty-state">Waiting for detections...</div>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    for (const det of data.detections) {
+                        const time = new Date(det.timestamp).toLocaleTimeString();
+                        const approvedClass = det.approved ? 'approved' : '';
+                        const approvalBadge = det.approved ? '✓ APPROVED' : '⏳ PENDING';
+                        
+                        html += `
+                            <div class="detection-item ${approvedClass}">
+                                <div>
+                                    <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 5px;">
+                                        <span class="detection-count">${det.detections}x</span>
+                                        <span style="color: #00d4ff;">Objects in ${det.frames} frames</span>
+                                    </div>
+                                    <div class="detection-time">${time}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    list.innerHTML = html;
+                })
+                .catch(err => console.error('[ERROR] History fetch failed:', err));
+        }
+
+        // ==================== SHOW ALERT ====================
+        function showAlert(message, type = 'info') {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert show ${type}`;
+            
+            setTimeout(() => {
+                alert.classList.remove('show');
+            }, 3000);
+        }
+
+        // ==================== KEYBOARD SHORTCUTS ====================
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'r' || e.key === 'R') {
+                reconnectStream();
+                showAlert('Stream reconnected', 'success');
+            }
+        });
+    </script>
+</body>
+</html>

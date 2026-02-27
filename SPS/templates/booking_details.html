@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Booking Details - Smart Parking</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .navbar h2 {
+            font-size: 22px;
+        }
+        
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .progress-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .progress-step {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .progress-step.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .step-number {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .step-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+        
+        .booking-summary {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .summary-item strong {
+            color: #333;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+        
+        label {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        select {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: Arial, sans-serif;
+        }
+        
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="tel"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+        
+        .info-box {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #2e7d32;
+        }
+        
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 13px;
+            border: none;
+            border-radius: 5px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-back {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-back:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-confirm {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            grid-column: 2;
+        }
+        
+        .btn-confirm:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .required {
+            color: #ff4444;
+        }
+        
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn-confirm {
+                grid-column: 1;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>🅿️ Smart Parking - Booking Details</h2>
+        <div class="user-info">
+            <span>Welcome, {{ username }}! 👤</span>
+            <a href="/logout" class="logout-btn">🚪 Logout</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+            <div class="progress-step" style="opacity: 0.6;">
+                <div class="step-number">✓</div>
+                <div class="step-title">Select Date & Time</div>
+            </div>
+            <div class="progress-step active">
+                <div class="step-number">2</div>
+                <div class="step-title">Booking Details</div>
+            </div>
+            <div class="progress-step" style="opacity: 0.6;">
+                <div class="step-number">3</div>
+                <div class="step-title">Confirm & Pay</div>
+            </div>
+        </div>
+        
+        <!-- Booking Details Form -->
+        <div class="card">
+            <h2>📝 Booking Details</h2>
+            
+            <!-- Booking Summary -->
+            <div class="booking-summary">
+                <div class="summary-item">
+                    <strong>Selected Date:</strong>
+                    <span id="summaryDate">Wednesday, February 25, 2026</span>
+                </div>
+                <div class="summary-item">
+                    <strong>Time Duration:</strong>
+                    <span id="summaryTime">08:00 AM - 10:00 AM (2 hours)</span>
+                </div>
+                <div class="summary-item">
+                    <strong>Selected Slot:</strong>
+                    <span id="summarySlot">Slot A01 - Ground Floor</span>
+                </div>
+                <div class="summary-item">
+                    <strong>Parking Rate:</strong>
+                    <span>$5 per hour</span>
+                </div>
+                <div class="summary-item" style="border-top: 1px solid #ccc; padding-top: 10px; margin-top: 10px;">
+                    <strong>Total Amount:</strong>
+                    <span style="font-size: 16px; color: #667eea;">$10.00</span>
+                </div>
+            </div>
+            
+            <div class="info-box">
+                💡 Please fill in all the details below to complete your booking
+            </div>
+            
+            <!-- Personal Details Form -->
+            <form id="bookingForm">
+                <h3 style="color: #333; margin-bottom: 20px; font-size: 16px;">Personal Information</h3>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="firstName">First Name <span class="required">*</span></label>
+                        <input type="text" id="firstName" name="firstName" required placeholder="John">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="lastName">Last Name <span class="required">*</span></label>
+                        <input type="text" id="lastName" name="lastName" required placeholder="Doe">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email Address <span class="required">*</span></label>
+                        <input type="email" id="email" name="email" required placeholder="john@example.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">Phone Number <span class="required">*</span></label>
+                        <input type="tel" id="phone" name="phone" required placeholder="+1234567890">
+                    </div>
+                </div>
+                
+                <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
+                
+                <h3 style="color: #333; margin-bottom: 20px; font-size: 16px;">Vehicle Information</h3>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="vehicleType">Vehicle Type <span class="required">*</span></label>
+                        <select id="vehicleType" name="vehicleType" required>
+                            <option value="">-- Select Type --</option>
+                            <option value="car">Car</option>
+                            <option value="suv">SUV</option>
+                            <option value="truck">Truck</option>
+                            <option value="motorcycle">Motorcycle</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="vehicleNumber">Vehicle Number <span class="required">*</span></label>
+                        <input type="text" id="vehicleNumber" name="vehicleNumber" required placeholder="ABC-1234">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="vehicleColor">Vehicle Color</label>
+                        <input type="text" id="vehicleColor" name="vehicleColor" placeholder="e.g., Black">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="vehicleModel">Vehicle Model</label>
+                        <input type="text" id="vehicleModel" name="vehicleModel" placeholder="e.g., Toyota Camry">
+                    </div>
+                </div>
+                
+                <!-- Hidden form fields to pass booking info -->
+                <input type="hidden" name="date" value="2026-02-25">
+                <input type="hidden" name="startTime" value="08:00">
+                <input type="hidden" name="endTime" value="10:00">
+                <input type="hidden" name="slotName" value="Slot A01">
+                <input type="hidden" name="slotFloor" value="Ground Floor">
+                <input type="hidden" name="totalAmount" value="10.00">
+                
+                <div class="button-group">
+                    <a href="/booking-dashboard" class="btn btn-back">← Back to Dashboard</a>
+                    <button type="submit" class="btn btn-confirm">Select Parking Slot →</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Get query parameters from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const slot = urlParams.get('slot') || 'Slot A01';
+        const date = urlParams.get('date') || 'Wednesday, February 25, 2026';
+        const startTime = urlParams.get('startTime') || '08:00';
+        const endTime = urlParams.get('endTime') || '10:00';
+        
+        // Update summary display
+        document.getElementById('summaryDate').textContent = date;
+        document.getElementById('summaryTime').textContent = startTime + ' - ' + endTime;
+        document.getElementById('summarySlot').textContent = slot;
+        
+        // Update hidden form fields
+        document.querySelector('input[name="slotName"]').value = slot;
+        document.querySelector('input[name="date"]').value = date;
+        document.querySelector('input[name="startTime"]').value = startTime;
+        document.querySelector('input[name="endTime"]').value = endTime;
+        
+        // Form validation and submission
+        document.getElementById('bookingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const vehicleNumber = document.getElementById('vehicleNumber').value.trim();
+            const vehicleType = document.getElementById('vehicleType').value.trim();
+            
+            if (!firstName || !email || !phone || !vehicleNumber || !vehicleType) {
+                alert('Please fill in all required fields!');
+                return;
+            }
+            
+            // Build query string with all form data
+            const queryString = '?date=' + encodeURIComponent(date) +
+                              '&startTime=' + startTime +
+                              '&endTime=' + endTime +
+                              '&firstName=' + encodeURIComponent(firstName) +
+                              '&lastName=' + encodeURIComponent(lastName) +
+                              '&email=' + encodeURIComponent(email) +
+                              '&phone=' + encodeURIComponent(phone) +
+                              '&vehicleType=' + encodeURIComponent(vehicleType) +
+                              '&vehicleNumber=' + encodeURIComponent(vehicleNumber) +
+                              '&vehicleColor=' + encodeURIComponent(document.getElementById('vehicleColor').value) +
+                              '&vehicleModel=' + encodeURIComponent(document.getElementById('vehicleModel').value) +
+                              '&totalAmount=10.00';
+            
+            // Redirect to slot selection page
+            window.location.href = '/select-slot' + queryString;
+        });
+    </script>
+</body>
+</html>

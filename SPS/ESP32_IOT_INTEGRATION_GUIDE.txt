@@ -1,0 +1,450 @@
+================================================================================
+SMART PARKING IoT INTEGRATION GUIDE
+ESP32-CAM + IR Sensors + Servo Motor Integration
+================================================================================
+
+SYSTEM ARCHITECTURE FLOW:
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ WEBSITE USER FLOW                    │  ESP32 HARDWARE FLOW                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ 1. User books slot on website        │  1. ESP32-CAM detects face          │
+│ 2. Data stored in SQL database       │  2. Captures image + confidence     │
+│ 3. Reservation confirmed             │  3. Servo gate opens (90°)          │
+│                                      │  4. IR sensors monitor 5 slots      │
+│                                      │  5. Send data to backend            │
+│ 4. Admin logs in to see bookings     │  6. Backend processes in real-time  │
+│ 5. Admin accesses IoT Dashboard      │                                      │
+│ 6. Sees live face detections         │                                      │
+│ 7. Sees real-time slot status        │                                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+================================================================================
+BACKEND API ENDPOINTS FOR ESP32
+================================================================================
+
+🔗 ENDPOINT 1: Face Detection Upload
+URL: http://YOUR_SERVER:5000/api/esp32/face-detection
+METHOD: POST
+CONTENT-TYPE: application/json
+
+REQUEST BODY:
+{
+    "face_detected": true,
+    "timestamp": "2026-02-26T10:30:45",
+    "image": "base64_encoded_image_data_here",
+    "confidence": 0.95,
+    "location": "Main Gate"
+}
+
+RESPONSE:
+{
+    "status": "success",
+    "message": "Face detected! Gate opening in 3 seconds",
+    "action": "open_gate",
+    "servo_angle": 90
+}
+
+---
+
+🔗 ENDPOINT 2: IR Sensor Slot Status Update
+URL: http://YOUR_SERVER:5000/api/esp32/ir-sensor-update
+METHOD: POST
+CONTENT-TYPE: application/json
+
+REQUEST BODY:
+{
+    "timestamp": "2026-02-26T10:30:45",
+    "slots": {
+        "S1": {"occupied": false, "ir_value": 250},
+        "S2": {"occupied": true, "ir_value": 50},
+        "S3": {"occupied": false, "ir_value": 300},
+        "S4": {"occupied": true, "ir_value": 60},
+        "S5": {"occupied": false, "ir_value": 280}
+    }
+}
+
+RESPONSE:
+{
+    "status": "success",
+    "message": "Slot status updated",
+    "occupied_slots": ["S2", "S4"],
+    "available_slots": 3
+}
+
+---
+
+🔗 ADMIN API ENDPOINTS (Protected - requires admin login)
+
+1. Get Face Detection Logs:
+   GET http://YOUR_SERVER:5000/api/admin/face-detection-logs
+   Response: {logs: [...]} - Returns last 50 detections
+
+2. Get Slot Status History:
+   GET http://YOUR_SERVER:5000/api/admin/slot-status-history
+   Response: {history: [...]} - Returns last 20 updates
+
+3. Get Current Slot Status:
+   GET http://YOUR_SERVER:5000/api/admin/current-slot-status
+   Response: {timestamp, slots: {...}, available_count}
+
+================================================================================
+ESP32-CAM ARDUINO CODE EXAMPLE
+================================================================================
+
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include "esp_camera.h"
+#include "driver/rtc_io.h"
+
+// WiFi credentials
+const char* ssid = "YOUR_WIFI_SSID";
+const char* password = "YOUR_WIFI_PASSWORD";
+
+// Server details
+const char* serverUrl = "http://192.168.1.X:5000/api/esp32/face-detection";
+const char* slotServerUrl = "http://192.168.1.X:5000/api/esp32/ir-sensor-update";
+
+// Pin definitions
+const int SERVO_PIN = 13;
+const int IR_SENSOR_S1 = 12;
+const int IR_SENSOR_S2 = 14;
+const int IR_SENSOR_S3 = 15;
+const int IR_SENSOR_S4 = 4;
+const int IR_SENSOR_S5 = 5;
+
+// Camera configuration
+camera_config_t config;
+
+void setup() {
+    Serial.begin(115200);
+    delay(1000);
+    
+    // WiFi connection
+    connectToWiFi();
+    
+    // Initialize camera
+    initCamera();
+    
+    // Initialize servo
+    ledcSetup(0, 50, 16);
+    ledcAttachPin(SERVO_PIN, 0);
+    
+    // Initialize IR sensors
+    pinMode(IR_SENSOR_S1, INPUT);
+    pinMode(IR_SENSOR_S2, INPUT);
+    pinMode(IR_SENSOR_S3, INPUT);
+    pinMode(IR_SENSOR_S4, INPUT);
+    pinMode(IR_SENSOR_S5, INPUT);
+}
+
+void loop() {
+    // Capture frame
+    camera_fb_t * fb = esp_camera_fb_get();
+    
+    if(!fb) {
+        Serial.println("Camera capture failed");
+        return;
+    }
+    
+    // Perform face detection (using external ML model)
+    // For demo: random detection
+    bool faceDetected = (random(0, 100) > 60);
+    float confidence = faceDetected ? (float)(random(85, 100)) / 100.0 : 0.0;
+    
+    if(faceDetected || true) {  // Always log for testing
+        sendFaceDetectionData(fb, faceDetected, confidence);
+    }
+    
+    if(faceDetected) {
+        // Open servo gate
+        openGate();
+        delay(5000);  // Keep open for 5 seconds
+        closeGate();
+    }
+    
+    esp_camera_fb_return(fb);
+    
+    // Update IR sensor status
+    delay(2000);  // Wait before reading sensors
+    updateSlotStatus();
+    
+    delay(5000);  // Check every 5 seconds
+}
+
+void connectToWiFi() {
+    WiFi.begin(ssid, password);
+    int attempts = 0;
+    
+    while(WiFi.status() != WL_CONNECTED && attempts < 20) {
+        delay(500);
+        Serial.print(".");
+        attempts++;
+    }
+    
+    if(WiFi.status() == WL_CONNECTED) {
+        Serial.println("\nWiFi connected!");
+        Serial.println(WiFi.localIP());
+    }
+}
+
+void initCamera() {
+    config.ledc_channel = LEDC_CHANNEL_0;
+    config.ledc_timer = LEDC_TIMER_0;
+    config.pin_d7 = 35;
+    config.pin_d6 = 34;
+    config.pin_d5 = 39;
+    config.pin_d4 = 36;
+    config.pin_d3 = 21;
+    config.pin_d2 = 19;
+    config.pin_d1 = 18;
+    config.pin_d0 = 5;
+    config.pin_vsync = 25;
+    config.pin_href = 23;
+    config.pin_pclk = 22;
+    config.pin_pwdn = 32;
+    config.pin_reset = -1;
+    config.xclk_freq_hz = 20000000;
+    config.pixel_format = PIXFORMAT_JPEG;
+    config.frame_size = FRAMESIZE_VGA;
+    config.jpeg_quality = 10;
+    config.fb_count = 1;
+    
+    esp_err_t err = esp_camera_init(&config);
+    if(err != ESP_OK) {
+        Serial.printf("Camera init failed: 0x%x\n", err);
+        return;
+    }
+    Serial.println("Camera initialized!");
+}
+
+void sendFaceDetectionData(camera_fb_t * fb, bool detected, float confidence) {
+    if(WiFi.status() != WL_CONNECTED) {
+        Serial.println("WiFi not connected");
+        return;
+    }
+    
+    HTTPClient http;
+    http.begin(serverUrl);
+    http.addHeader("Content-Type", "application/json");
+    
+    // Convert image to base64
+    String base64Image = "";
+    // TODO: Implement base64 encoding for ESP32
+    // Or send with smaller image size
+    
+    // Create JSON payload
+    StaticJsonDocument<1024> jsonDoc;
+    jsonDoc["face_detected"] = detected;
+    jsonDoc["timestamp"] = getTimestamp();
+    jsonDoc["image"] = base64Image;  // Send empty for now or use smaller image
+    jsonDoc["confidence"] = confidence;
+    jsonDoc["location"] = "Main Gate";
+    
+    String jsonString;
+    serializeJson(jsonDoc, jsonString);
+    
+    int httpResponseCode = http.POST(jsonString);
+    
+    if(httpResponseCode > 0) {
+        String response = http.getString();
+        Serial.println("Face Detection Response: " + response);
+    } else {
+        Serial.println("Error in face detection POST: " + String(httpResponseCode));
+    }
+    
+    http.end();
+}
+
+void updateSlotStatus() {
+    if(WiFi.status() != WL_CONNECTED) {
+        Serial.println("WiFi not connected");
+        return;
+    }
+    
+    HTTPClient http;
+    http.begin(slotServerUrl);
+    http.addHeader("Content-Type", "application/json");
+    
+    // Read IR sensors
+    int ir1 = analogRead(IR_SENSOR_S1);
+    int ir2 = analogRead(IR_SENSOR_S2);
+    int ir3 = analogRead(IR_SENSOR_S3);
+    int ir4 = analogRead(IR_SENSOR_S4);
+    int ir5 = analogRead(IR_SENSOR_S5);
+    
+    // Create JSON payload
+    StaticJsonDocument<512> jsonDoc;
+    jsonDoc["timestamp"] = getTimestamp();
+    
+    JsonObject slots = jsonDoc.createNestedObject("slots");
+    slots["S1"]["occupied"] = (ir1 < 100);  // Threshold value
+    slots["S1"]["ir_value"] = ir1;
+    slots["S2"]["occupied"] = (ir2 < 100);
+    slots["S2"]["ir_value"] = ir2;
+    slots["S3"]["occupied"] = (ir3 < 100);
+    slots["S3"]["ir_value"] = ir3;
+    slots["S4"]["occupied"] = (ir4 < 100);
+    slots["S4"]["ir_value"] = ir4;
+    slots["S5"]["occupied"] = (ir5 < 100);
+    slots["S5"]["ir_value"] = ir5;
+    
+    String jsonString;
+    serializeJson(jsonDoc, jsonString);
+    
+    int httpResponseCode = http.POST(jsonString);
+    
+    if(httpResponseCode > 0) {
+        String response = http.getString();
+        Serial.println("Slot Update Response: " + response);
+    } else {
+        Serial.println("Error in slot update POST: " + String(httpResponseCode));
+    }
+    
+    http.end();
+}
+
+void openGate() {
+    // Set servo angle to 90 degrees (open)
+    // Use PWM: 1.5ms pulse = 90 degrees
+    ledcWrite(0, 4915);  // ~1.48ms pulse
+    Serial.println("Gate OPEN");
+}
+
+void closeGate() {
+    // Set servo angle to 0 degrees (closed)
+    // Use PWM: 1.0ms pulse = 0 degrees
+    ledcWrite(0, 3276);  // ~0.98ms pulse
+    Serial.println("Gate CLOSED");
+}
+
+String getTimestamp() {
+    // Return current timestamp in ISO format
+    time_t now = time(nullptr);
+    struct tm* timeinfo = localtime(&now);
+    char buffer[25];
+    strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%S", timeinfo);
+    return String(buffer);
+}
+
+================================================================================
+HARDWARE COMPONENTS REQUIRED
+================================================================================
+
+1. ESP32-CAM
+   - OV2640 2MP Camera
+   - WiFi & Bluetooth
+   - GPIO pins for servo and sensors
+
+2. Servo Motor
+   - Standard H-King Servo (SG90 or equivalent)
+   - Controls parking gate
+   - Signal pin → GPIO 13
+
+3. IR Sensors (5x)
+   - Sharp GP2Y0A21YK0F or equivalent
+   - One for each parking slot
+   - Pins: GPIO 12, 14, 15, 4, 5
+   - Detects vehicle presence
+
+4. Power Supply
+   - 5V for ESP32-CAM
+   - 5-6V for servo motor
+   - 5V for IR sensors
+
+================================================================================
+WIRING DIAGRAM
+================================================================================
+
+ESP32-CAM Pins:
+- GPIO 13 → Servo Motor Signal
+- GPIO 12 → IR Sensor S1 (Analog)
+- GPIO 14 → IR Sensor S2 (Analog)
+- GPIO 15 → IR Sensor S3 (Analog)
+- GPIO 4 → IR Sensor S4 (Analog)
+- GPIO 5 → IR Sensor S5 (Analog)
+
+Power:
+- 5V → Servo, IR Sensors
+- GND → All components
+- 3.3V → ESP32-CAM
+
+================================================================================
+ADMIN DASHBOARD ACCESS
+================================================================================
+
+1. Login as Admin:
+   - URL: http://YOUR_SERVER:5000/admin-login
+   - Username: admin
+   - Password: admin123
+
+2. Click "📷 IoT Monitoring (ESP32)" button
+
+3. View:
+   - Real-time slot status from IR sensors
+   - Face detection logs with captured images
+   - System status (ESP32, sensors, servo, API)
+   - Auto-refreshes every 5 seconds
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+Issue: Face detection not showing in admin dashboard
+Solution: Ensure ESP32 is sending POST requests to /api/esp32/face-detection
+          Check WiFi connection and server URL
+
+Issue: Slot status not updating
+Solution: Check IR sensor connections
+          Verify sensor threshold values (adjust < 100 if needed)
+          Test sensors with Digital multimeter
+
+Issue: Servo not opening/closing
+Solution: Check servo PWM pin is GPIO 13
+          Verify servo power supply (5-6V)
+          Test servo with serial commands first
+
+Issue: Can't reach server from ESP32
+Solution: Check ESP32 and server are on same network
+          Check firewall settings
+          Verify server IP address is correct
+          Test with ping command
+
+================================================================================
+ADVANCED FEATURES
+================================================================================
+
+1. Face Recognition:
+   - Add TensorFlow Lite model for actual face recognition
+   - Match recognized faces to booking database
+   - Automatic gate opening for valid bookings
+
+2. License Plate Recognition:
+   - Add OCR capability to capture plate numbers
+   - Store entry/exit records
+   - Track parking duration
+
+3. Mobile App Alerts:
+   - Send notifications when vehicle enters/exits
+   - Real-time booking updates
+   - Parking availability alerts
+
+4. Cloud Integration:
+   - Store images in AWS S3 or Google Cloud
+   - Enable remote monitoring
+   - Historical data analytics
+
+================================================================================
+FOR MORE INFORMATION
+================================================================================
+
+Admin Dashboard: http://YOUR_SERVER:5000/admin-dashboard
+IoT Monitoring: http://YOUR_SERVER:5000/admin-iot-dashboard
+API Documentation: Check Flask app routes for endpoint details
+
+Support APIs:
+- /api/admin/face-detection-logs (50 latest logs)
+- /api/admin/slot-status-history (20 latest updates)
+- /api/admin/current-slot-status (current real-time status)
+
+================================================================================

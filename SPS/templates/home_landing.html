@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Smart Parking System - Home</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+            color: #333;
+        }
+        
+        .navbar {
+            background: white;
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .navbar-logo {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .navbar-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .user-greeting {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .user-greeting strong {
+            color: #667eea;
+        }
+        
+        .logout-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .bookings-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .bookings-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            color: white;
+            padding: 80px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: -100px;
+            width: 300px;
+            height: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+        
+        .hero-content {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            align-items: center;
+        }
+        
+        .hero-text {
+            text-align: left;
+        }
+        
+        .hero h1 {
+            font-size: 42px;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+        
+        .hero p {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            opacity: 0.95;
+        }
+        
+        .hero-image {
+            text-align: center;
+        }
+        
+        .hero-image img {
+            max-width: 100%;
+            height: auto;
+            filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.3));
+        }
+        
+        .cta-button {
+            background: #ff9500;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-block;
+            text-decoration: none;
+        }
+        
+        .cta-button:hover {
+            background: #ff8500;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 149, 0, 0.4);
+        }
+        
+        /* System Features Section */
+        .features-section {
+            padding: 80px 40px;
+            background: white;
+        }
+        
+        .section-title {
+            text-align: center;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 60px;
+            color: #333;
+            position: relative;
+        }
+        
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 3px;
+            background: #667eea;
+            margin: 15px auto 0;
+        }
+        
+        .features-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 40px;
+        }
+        
+        .feature-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border-color: #667eea;
+        }
+        
+        .feature-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+            display: inline-block;
+        }
+        
+        .feature-card h3 {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        
+        .feature-card p {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        /* Book Your Slot Section */
+        .booking-section {
+            padding: 80px 40px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+        }
+        
+        .booking-content {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        .booking-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        .booking-header h2 {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .booking-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .info-box {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .info-box h3 {
+            color: #667eea;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .info-box p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .booking-button {
+            display: flex;
+            justify-content: center;
+        }
+        
+        .primary-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .primary-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Footer */
+        .footer {
+            background: #333;
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 768px) {
+            .hero-content {
+                grid-template-columns: 1fr;
+                padding: 0;
+            }
+            
+            .hero h1 {
+                font-size: 28px;
+            }
+            
+            .hero-text {
+                text-align: center;
+            }
+            
+            .cta-button {
+                display: block;
+                text-align: center;
+            }
+            
+            .section-title {
+                font-size: 24px;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <div class="navbar-left">
+            <div class="navbar-logo">🅿️</div>
+            <div class="navbar-title">IoT Smart Parking</div>
+        </div>
+        <div class="navbar-right">
+            <span class="user-greeting">Welcome, <strong>{{ username }}</strong>! 👤</span>
+            <a href="/my-bookings" class="bookings-btn">📊 My Bookings</a>
+            <a href="/logout" class="logout-btn">🚪 Logout</a>
+        </div>
+    </div>
+    
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <h1>IoT Smart Parking System</h1>
+                <p>Integrated with Face Recognition for Secure Vehicle Access</p>
+                <a href="/booking-dashboard" class="cta-button">📅 Book Parking Slot</a>
+            </div>
+            <div class="hero-image">
+                <svg viewBox="0 0 400 400" style="max-width: 100%; height: 250px;">
+                    <!-- IoT Device (ESP32-CAM) -->
+                    <rect x="100" y="100" width="120" height="140" fill="#444" rx="5"/>
+                    <rect x="110" y="110" width="100" height="80" fill="#000" rx="3"/>
+                    <circle cx="160" cy="150" r="20" fill="#1a1a1a"/>
+                    <circle cx="160" cy="150" r="15" fill="#333"/>
+                    
+                    <!-- Camera lens -->
+                    <circle cx="160" cy="150" r="10" fill="#666"/>
+                    <circle cx="160" cy="150" r="6" fill="#999"/>
+                    
+                    <!-- Device label -->
+                    <text x="160" y="220" text-anchor="middle" font-size="14" fill="white" font-weight="bold">ESP32-CAM</text>
+                    
+                    <!-- Face Detection Box -->
+                    <rect x="50" y="50" width="100" height="120" fill="none" stroke="#4dd0e1" stroke-width="2" stroke-dasharray="5,5"/>
+                    
+                    <!-- Face silhouette -->
+                    <circle cx="100" cy="85" r="15" fill="#4dd0e1" opacity="0.3"/>
+                    <ellipse cx="100" cy="120" rx="20" ry="25" fill="#4dd0e1" opacity="0.3"/>
+                    
+                    <!-- Access barrier -->
+                    <rect x="280" y="120" width="30" height="80" fill="#ff7043" rx="3"/>
+                    <rect x="290" y="115" width="10" height="10" fill="#ff9800"/>
+                    <rect x="290" y="185" width="10" height="10" fill="#ff9800"/>
+                    <!-- Barrier stripe pattern -->
+                    <line x1="310" y1="120" x2="320" y2="135" stroke="#fff" stroke-width="2"/>
+                    <line x1="310" y1="140" x2="320" y2="155" stroke="#fff" stroke-width="2"/>
+                    <line x1="310" y1="160" x2="320" y2="175" stroke="#fff" stroke-width="2"/>
+                </svg>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section class="features-section">
+        <h2 class="section-title">System Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">👤</div>
+                <h3>Face Recognition Entry</h3>
+                <p>Secure vehicle access using ESP32-CAM face detection technology for authorized users only.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📅</div>
+                <h3>Online Slot Booking</h3>
+                <p>Users can book parking slots before arrival and select preferred time duration.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📡</div>
+                <h3>Real-Time Slot Monitoring</h3>
+                <p>IR sensors monitor slot availability in real time to ensure accurate bookings.</p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Book Your Slot Section -->
+    <section class="booking-section">
+        <div class="booking-content">
+            <div class="booking-header">
+                <h2>Book Your Slot</h2>
+            </div>
+            <div class="booking-info">
+                <div class="info-box">
+                    <h3>🚗 Easy Booking</h3>
+                    <p>Select your preferred date, time, and parking slot in just a few clicks.</p>
+                </div>
+                <div class="info-box">
+                    <h3>✅ Instant Confirmation</h3>
+                    <p>Get immediate confirmation with booking reference number and receipt.</p>
+                </div>
+                <div class="info-box">
+                    <h3>🔒 Secure Payment</h3>
+                    <p>Safe and secure payment processing with multiple payment options.</p>
+                </div>
+            </div>
+            <div class="booking-button">
+                <a href="/booking-dashboard" class="primary-button">Start Booking Now →</a>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <div class="footer">
+        <p>&copy; 2026 IoT Smart Parking System. All rights reserved. | <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+    </div>
+</body>
+</html>

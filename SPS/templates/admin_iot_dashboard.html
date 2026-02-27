@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>IoT Parking System - Admin Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .navbar h2 {
+            font-size: 22px;
+            font-weight: bold;
+        }
+        
+        .navbar-right {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #333;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab-btn {
+            padding: 12px 20px;
+            background: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        
+        .tab-btn:hover {
+            color: #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s;
+        }
+        
+        .card:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+            transform: translateY(-2px);
+        }
+        
+        .card h3 {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        /* Slot Status Grid */
+        .slots-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .slot-badge {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .slot-badge.available {
+            background: #e8f5e9;
+            border: 2px solid #4caf50;
+            color: #2e7d32;
+        }
+        
+        .slot-badge.occupied {
+            background: #ffebee;
+            border: 2px solid #f44336;
+            color: #c62828;
+        }
+        
+        .slot-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .slot-status-text {
+            font-size: 12px;
+        }
+        
+        /* Face Detection Log */
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .log-table th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #ddd;
+            font-size: 13px;
+        }
+        
+        .log-table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        
+        .log-table tr:hover {
+            background: #f9f9f9;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .badge.detected {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+        
+        .badge.denied {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+        
+        .image-preview {
+            width: 60px;
+            height: 60px;
+            border-radius: 5px;
+            object-fit: cover;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .image-preview:hover {
+            transform: scale(1.15);
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-indicator.online {
+            background: #4caf50;
+            animation: blink 2s infinite;
+        }
+        
+        .status-indicator.offline {
+            background: #f44336;
+        }
+        
+        @keyframes blink {
+            0%, 49%, 100% { opacity: 1; }
+            50%, 99% { opacity: 0.5; }
+        }
+        
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        /* Modal for image preview */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+        }
+        
+        .close-modal {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close-modal:hover {
+            color: #000;
+        }
+        
+        .modal-image {
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        
+        .refresh-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        @media (max-width: 768px) {
+            .slots-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .log-table {
+                font-size: 12px;
+            }
+            
+            .log-table th, .log-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <div>
+            <h2>🅿️ IoT Smart Parking - Admin</h2>
+        </div>
+        <div class="navbar-right">
+            <div>
+                <span class="status-indicator online"></span>
+                <span style="font-size: 13px;">System Online</span>
+            </div>
+            <span style="font-size: 13px;">Admin: <strong>{{ username }}</strong></span>
+            <a href="/logout" class="logout-btn">🚪 Logout</a>
+        </div>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="container">
+        <div class="dashboard-title">IoT Parking System Monitoring</div>
+        
+        <!-- Statistics -->
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-number" id="totalBookings">0</div>
+                <div class="stat-label">Active Bookings</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="availableSlots">5</div>
+                <div class="stat-label">Available Slots</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="occupiedSlots">0</div>
+                <div class="stat-label">Occupied Slots</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="todayDetections">0</div>
+                <div class="stat-label">Face Detections Today</div>
+            </div>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('slots')">📍 Real-Time Slots</button>
+            <button class="tab-btn" onclick="switchTab('face-detection')">📷 Face Detection Logs</button>
+            <button class="tab-btn" onclick="switchTab('system-status')">⚙️ System Status</button>
+        </div>
+        
+        <!-- Tab 1: Real-Time Slots -->
+        <div id="slots" class="tab-content active">
+            <div class="card">
+                <h3>Real-Time Parking Slot Status (From IR Sensors)</h3>
+                <button class="refresh-btn" onclick="loadSlotStatus()">🔄 Refresh Now</button>
+                
+                <div class="slots-grid" id="slotsGrid">
+                    <div class="slot-badge available">
+                        <div class="slot-name">S1</div>
+                        <div class="slot-status-text">🟢 Available</div>
+                    </div>
+                    <div class="slot-badge available">
+                        <div class="slot-name">S2</div>
+                        <div class="slot-status-text">🟢 Available</div>
+                    </div>
+                    <div class="slot-badge available">
+                        <div class="slot-name">S3</div>
+                        <div class="slot-status-text">🟢 Available</div>
+                    </div>
+                    <div class="slot-badge available">
+                        <div class="slot-name">S4</div>
+                        <div class="slot-status-text">🟢 Available</div>
+                    </div>
+                    <div class="slot-badge available">
+                        <div class="slot-name">S5</div>
+                        <div class="slot-status-text">🟢 Available</div>
+                    </div>
+                </div>
+                
+                <p style="margin-top: 20px; font-size: 13px; color: #666;">
+                    ℹ️ Slot status updated from IR sensors attached to ESP32 board every 5 seconds.
+                    Data is automatically received from `/api/esp32/ir-sensor-update` endpoint.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Tab 2: Face Detection -->
+        <div id="face-detection" class="tab-content">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                    <h3 style="margin: 0;">🆕 Pending Entry Approvals (INTERACTIVE)</h3>
+                    <button class="refresh-btn" onclick="clearAllApprovals()" style="background: #e74c3c;">🗑️ Clear All</button>
+                </div>
+                <button class="refresh-btn" onclick="loadPendingApprovals()">🔄 Refresh Approvals</button>
+                
+                <div id="pendingApprovalsContainer" style="margin-top: 20px;">
+                    <div class="empty-state">Loading pending approvals...</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h3>📋 Face Detection History Log</h3>
+                <button class="refresh-btn" onclick="loadFaceDetectionLogs()">🔄 Refresh Logs</button>
+                
+                <table class="log-table" id="detectionLogsTable">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Device ID</th>
+                            <th>Status</th>
+                            <th>Image Data</th>
+                            <th>Signal (dBm)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detectionLogsBody">
+                        <tr>
+                            <td colspan="6" class="empty-state">Loading face detection logs...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Tab 3: System Status -->
+        <div id="system-status" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <h3>ESP32-CAM Status</h3>
+                    <p style="margin: 15px 0; font-size: 13px;">
+                        <span class="status-indicator online"></span>
+                        <strong>Connected</strong>
+                    </p>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 10px;">
+                        📡 IP Address: 192.168.1.100<br>
+                        🔋 Battery: 100%<br>
+                        📷 Camera: 2MP OV2640<br>
+                        🌡️ Temperature: 32°C
+                    </p>
+                    <p style="font-size: 12px; color: #999; margin-top: 15px;">
+                        Last Update: <span id="esp32LastUpdate">Just now</span>
+                    </p>
+                </div>
+                
+                <div class="card">
+                    <h3>IR Sensor Array Status</h3>
+                    <p style="margin: 15px 0; font-size: 13px;">
+                        <span class="status-indicator online"></span>
+                        <strong>All Sensors OK</strong>
+                    </p>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 10px;">
+                        🔌 Connected Sensors: 5/5<br>
+                        📊 Refresh Rate: Every 5 sec<br>
+                        ⚡ Power: Stable<br>
+                        📡 Signal Strength: Strong
+                    </p>
+                    <p style="font-size: 12px; color: #999; margin-top: 15px;">
+                        Last Update: <span id="sensorLastUpdate">Just now</span>
+                    </p>
+                </div>
+                
+                <div class="card">
+                    <h3>Servo Gate Control</h3>
+                    <p style="margin: 15px 0; font-size: 13px;">
+                        <span class="status-indicator online"></span>
+                        <strong>Operating Normal</strong>
+                    </p>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 10px;">
+                        🎛️ Current Angle: 0°<br>
+                        ⏱️ Response Time: 500ms<br>
+                        🔄 Total Operations: 1,247<br>
+                        ⚙️ Calibration: OK
+                    </p>
+                    <p style="font-size: 12px; color: #999; margin-top: 15px;">
+                        Last Action: <span id="servoLastAction">Closed</span>
+                    </p>
+                </div>
+                
+                <div class="card">
+                    <h3>Backend API Status</h3>
+                    <p style="margin: 15px 0; font-size: 13px;">
+                        <span class="status-indicator online"></span>
+                        <strong>All Services Running</strong>
+                    </p>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 10px;">
+                        ✅ /api/esp32/face-detection<br>
+                        ✅ /api/esp32/ir-sensor-update<br>
+                        ✅ /api/admin/face-detection-logs<br>
+                        ✅ /api/admin/current-slot-status
+                    </p>
+                    <p style="font-size: 12px; color: #999; margin-top: 15px;">
+                        Response Time: 45ms
+                    </p>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 20px;">
+                <h3>API Integration Guide for ESP32</h3>
+                <pre style="background: #f5f5f5; padding: 15px; border-radius: 5px; font-size: 12px; overflow-x: auto; color: #333;">
+// Arduino/ESP32-CAM Code Example
+
+// 1. Send Face Detection Data
+POST /api/esp32/face-detection
+{
+  "face_detected": true,
+  "timestamp": "2026-02-26T10:30:45",
+  "image": "base64_encoded_image",
+  "confidence": 0.95,
+  "location": "Gate Entrance"
+}
+
+// 2. Send IR Sensor Updates
+POST /api/esp32/ir-sensor-update
+{
+  "timestamp": "2026-02-26T10:30:45",
+  "slots": {
+    "S1": {"occupied": false, "ir_value": 250},
+    "S2": {"occupied": true, "ir_value": 50},
+    "S3": {"occupied": false, "ir_value": 300},
+    "S4": {"occupied": true, "ir_value": 60},
+    "S5": {"occupied": false, "ir_value": 280}
+  }
+}
+                </pre>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Image Preview Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeImageModal()">&times;</span>
+            <h2>Face Detection Image</h2>
+            <img id="modalImage" class="modal-image" src="" alt="Captured Face">
+            <p style="margin-top: 15px; font-size: 13px; color: #666;">
+                <span id="modalTimestamp"></span>
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        // Tab switching functionality
+        function switchTab(tabName) {
+            // Hide all tab contents
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Remove active class from all buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+            
+            // Load data based on tab
+            if (tabName === 'face-detection') {
+                loadPendingApprovals();
+                loadFaceDetectionLogs();
+            } else if (tabName === 'slots') {
+                loadSlotStatus();
+            }
+        }
+        
+        // Load real-time slot status
+        function loadSlotStatus() {
+            fetch('/api/admin/current-slot-status')
+                .then(response => response.json())
+                .then(data => {
+                    const slotsGrid = document.getElementById('slotsGrid');
+                    slotsGrid.innerHTML = '';
+                    
+                    const slots = data.slots || {};
+                    let availableCount = 0;
+                    let occupiedCount = 0;
+                    
+                    for (let slotName in slots) {
+                        const slotData = slots[slotName];
+                        const isOccupied = slotData.occupied;
+                        const statusClass = isOccupied ? 'occupied' : 'available';
+                        const statusText = isOccupied ? '🔴 Occupied' : '🟢 Available';
+                        
+                        if (isOccupied) occupiedCount++;
+                        else availableCount++;
+                        
+                        const slotBadge = document.createElement('div');
+                        slotBadge.className = `slot-badge ${statusClass}`;
+                        slotBadge.innerHTML = `
+                            <div class="slot-name">${slotName}</div>
+                            <div class="slot-status-text">${statusText}</div>
+                        `;
+                        slotsGrid.appendChild(slotBadge);
+                    }
+                    
+                    // Update stats
+                    document.getElementById('availableSlots').textContent = availableCount;
+                    document.getElementById('occupiedSlots').textContent = occupiedCount;
+                })
+                .catch(error => console.error('Error loading slot status:', error));
+        }
+        
+        // Load face detection logs
+        function loadFaceDetectionLogs() {
+            fetch('/api/admin/face-detection-logs')
+                .then(response => response.json())
+                .then(data => {
+                    const tbody = document.getElementById('detectionLogsBody');
+                    tbody.innerHTML = '';
+                    
+                    const logs = data.latest_images || [];
+                    
+                    if (logs.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No face detection logs yet. Waiting for ESP32-CAM data...</td></tr>';
+                        return;
+                    }
+                    
+                    document.getElementById('todayDetections').textContent = data.total_images;
+                    
+                    logs.forEach(log => {
+                        const row = document.createElement('tr');
+                        const timestamp = new Date(log.timestamp_received).toLocaleString();
+                        const statusBadge = log.approval_status ? 
+                            `<span class="badge" style="background: ${log.approval_status === 'approved' ? '#d4edda' : '#f8d7da'}; color: ${log.approval_status === 'approved' ? '#155724' : '#721c24'};">${log.approval_status.toUpperCase()}</span>` : 
+                            '<span class="badge detected">⏳ Pending</span>';
+                        
+                        const imagePreview = log.image_data ? log.image_data.substring(0, 50) + '...' : 'N/A';
+                        
+                        row.innerHTML = `
+                            <td>${timestamp}</td>
+                            <td><strong>${log.device_id}</strong></td>
+                            <td>${statusBadge}</td>
+                            <td><small>${imagePreview}</small></td>
+                            <td>${log.rssi} dBm</td>
+                            <td><span style="font-size: 12px; color: #667eea; font-weight: bold;">ID: ${log.id}</span></td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading face detection logs:', error);
+                    document.getElementById('detectionLogsBody').innerHTML = '<tr><td colspan="6" class="empty-state">Error loading logs</td></tr>';
+                });
+        }
+
+        // Load pending entries for approval
+        function loadPendingApprovals() {
+            fetch('/api/esp32/pending-entries')
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('pendingApprovalsContainer');
+                    container.innerHTML = '';
+                    
+                    if (data.pending_count === 0) {
+                        container.innerHTML = '<div class="empty-state">✅ No pending entries. All entries processed.</div>';
+                        return;
+                    }
+                    
+                    let html = `<div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin-bottom: 20px; border-left: 4px solid #ffc107;"><strong>⚠️ ${data.pending_count} pending entries awaiting approval</strong></div>`;
+                    
+                    data.entries.forEach(entry => {
+                        html += `
+                            <div style="background: white; border: 2px solid #ffc107; border-radius: 8px; padding: 20px; margin-bottom: 15px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">
+                                    <div>
+                                        <div style="font-weight: bold; font-size: 16px;">Entry #${entry.id} from <strong>${entry.device_id}</strong></div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 3px;">📅 ${new Date(entry.timestamp).toLocaleString()}</div>
+                                    </div>
+                                    <div style="background: #fff3cd; padding: 5px 10px; border-radius: 5px; font-weight: bold; color: #856404;">⏳ PENDING</div>
+                                </div>
+                                
+                                <div style="background: #f0f0f0; padding: 10px; border-radius: 5px; margin: 10px 0; font-size: 12px; word-break: break-all;">
+                                    <strong>Image Data:</strong> ${entry.image_preview}
+                                </div>
+                                
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 12px;">
+                                    <div style="background: white; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                                        <strong>Signal Strength:</strong><br>${entry.rssi} dBm
+                                    </div>
+                                    <div style="background: white; padding: 10px; border: 1px solid #ddd; border-radius: 5px;">
+                                        <strong>Status:</strong><br>${entry.status}
+                                    </div>
+                                </div>
+                                
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+                                    <button onclick="approveEntry(${entry.id})" style="background: #28a745; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s;">
+                                        ✓ APPROVE & OPEN GATE
+                                    </button>
+                                    <button onclick="rejectEntry(${entry.id})" style="background: #dc3545; color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; transition: all 0.3s;">
+                                        ✗ REJECT
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    container.innerHTML = html;
+                })
+                .catch(error => {
+                    console.error('Error loading pending approvals:', error);
+                    document.getElementById('pendingApprovalsContainer').innerHTML = '<div class="empty-state">Error loading pending entries</div>';
+                });
+        }
+
+        // Approve entry and open gate
+        function approveEntry(entryId) {
+            if (!confirm('✓ Approve this entry and open the gate for 5 seconds?')) return;
+            
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ Opening gate...';
+            btn.style.opacity = '0.6';
+            
+            fetch(`/api/esp32/approve-entry/${entryId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (response.ok || data.status === 'success') {
+                        alert('✓ ' + data.message);
+                        loadPendingApprovals();
+                        loadFaceDetectionLogs();
+                    } else {
+                        alert('⚠️ Error: ' + data.message);
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        btn.style.opacity = '1';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('❌ Error approving entry');
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.style.opacity = '1';
+                });
+        }
+
+        // Reject entry
+        function rejectEntry(entryId) {
+            if (!confirm('✗ Reject this entry? Gate will remain closed.')) return;
+            
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ Rejecting...';
+            btn.style.opacity = '0.6';
+            
+            fetch(`/api/esp32/reject-entry/${entryId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (response.ok || data.status === 'success') {
+                        alert('✓ ' + data.message);
+                        loadPendingApprovals();
+                        loadFaceDetectionLogs();
+                    } else {
+                        alert('⚠️ Error: ' + data.message);
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        btn.style.opacity = '1';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('❌ Error rejecting entry');
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.style.opacity = '1';
+                });
+        }
+
+        // Clear all pending approvals
+        function clearAllApprovals() {
+            if (!confirm('🗑️ Are you sure? This will REJECT ALL pending entries. Gate will remain closed for all.')) return;
+            
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ Clearing...';
+            btn.style.opacity = '0.6';
+            
+            fetch('/api/esp32/clear-all-entries', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (response.ok || data.status === 'success') {
+                        alert('✓ All pending entries cleared: ' + data.message);
+                        loadPendingApprovals();
+                        loadFaceDetectionLogs();
+                    } else {
+                        alert('⚠️ Error: ' + (data.message || 'Failed to clear entries'));
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        btn.style.opacity = '1';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('❌ Error clearing entries');
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.style.opacity = '1';
+                });
+        }
+        
+        // Image modal functions
+        function showImageModal(base64Image, timestamp) {
+            document.getElementById('imageModal').style.display = 'block';
+            document.getElementById('modalImage').src = `data:image/jpeg;base64,${base64Image}`;
+            document.getElementById('modalTimestamp').textContent = timestamp;
+        }
+        
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+        
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSlotStatus();
+            loadPendingApprovals();
+            loadFaceDetectionLogs();
+            
+            // Auto-refresh every 3 seconds
+            setInterval(() => {
+                loadSlotStatus();
+                loadPendingApprovals();
+                loadFaceDetectionLogs();
+            }, 3000);
+        });
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('imageModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

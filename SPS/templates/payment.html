@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Payment - Smart Parking</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        
+        .navbar {
+            background: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar h2 {
+            font-size: 20px;
+            color: #333;
+        }
+        
+        .navbar .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .logout-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+        
+        .logout-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 40px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .progress-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .progress-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #999;
+            font-weight: 600;
+        }
+        
+        .progress-step.active {
+            color: #667eea;
+        }
+        
+        .progress-step.completed {
+            color: #4caf50;
+        }
+        
+        .progress-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #eee;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .progress-step.active .progress-circle {
+            background: #667eea;
+            color: white;
+        }
+        
+        .progress-step.completed .progress-circle {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .payment-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .order-summary {
+            background: #f0f4ff;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .order-summary h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e4ff;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .summary-item:last-child {
+            border-bottom: none;
+            padding-top: 15px;
+            border-top: 2px solid #667eea;
+            font-weight: 600;
+            color: #667eea;
+            font-size: 16px;
+        }
+        
+        .payment-form {
+            padding: 25px;
+        }
+        
+        .payment-form h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #666;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 8px rgba(102, 126, 234, 0.2);
+        }
+        
+        .payment-methods {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .payment-method {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .payment-method:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .payment-method.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .payment-method-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+        }
+        
+        .payment-method-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 13px;
+        }
+        
+        .upi-input {
+            display: none;
+        }
+        
+        .upi-input.show {
+            display: block;
+        }
+        
+        .upi-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 15px;
+        }
+        
+        .btn-back {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-back:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-pay {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-pay:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-pay:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        @media (max-width: 768px) {
+            .payment-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .payment-methods {
+                grid-template-columns: 1fr;
+            }
+            
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h2>🅿️ Smart Parking - Payment</h2>
+        <div class="user-info">
+            <span>Welcome, {{ username }}! 👤</span>
+            <a href="/logout" class="logout-btn">🚪 Logout</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <!-- Progress Bar -->
+            <div class="progress-bar">
+                <div class="progress-step completed">
+                    <div class="progress-circle">✓</div>
+                    <span>Date & Time</span>
+                </div>
+                <div class="progress-step completed">
+                    <div class="progress-circle">✓</div>
+                    <span>Your Details</span>
+                </div>
+                <div class="progress-step completed">
+                    <div class="progress-circle">✓</div>
+                    <span>Select Slot</span>
+                </div>
+                <div class="progress-step active">
+                    <div class="progress-circle">4</div>
+                    <span>Payment</span>
+                </div>
+            </div>
+            
+            <h2>Complete Your Payment</h2>
+            
+            <div class="payment-container">
+                <!-- Order Summary -->
+                <div class="order-summary">
+                    <h3>Order Summary</h3>
+                    <div class="summary-item">
+                        <span>Parking Date:</span>
+                        <span id="summaryDate">Feb 25, 2026</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Time Duration:</span>
+                        <span id="summaryTime">08:00 - 10:00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Parking Slot:</span>
+                        <span id="summarySlot">S1</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Duration:</span>
+                        <span id="summaryDuration">2 hours</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Rate per Hour:</span>
+                        <span>$5.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span>Amount Payable:</span>
+                        <span id="summaryAmount">$10.00</span>
+                    </div>
+                </div>
+                
+                <!-- Payment Form -->
+                <div class="payment-form">
+                    <h3>Select Payment Method</h3>
+                    
+                    <div class="payment-methods">
+                        <div class="payment-method selected" onclick="selectPaymentMethod('upi', this)">
+                            <div class="payment-method-icon">📱</div>
+                            <div class="payment-method-label">UPI</div>
+                        </div>
+                        <div class="payment-method" onclick="selectPaymentMethod('card', this)">
+                            <div class="payment-method-icon">💳</div>
+                            <div class="payment-method-label">Card</div>
+                        </div>
+                    </div>
+                    
+                    <!-- UPI Payment Details -->
+                    <div id="upiInput" class="upi-input show">
+                        <div class="form-group">
+                            <label for="upiId">UPI ID <span style="color: red;">*</span></label>
+                            <input type="text" id="upiId" placeholder="yourname@upi" required>
+                            <div class="upi-hint">Example: yourname@googleplay, yourname@okhdfcbank</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Card Payment Details -->
+                    <div id="cardInput" class="form-group" style="display: none;">
+                        <label for="cardNumber">Card Number <span style="color: red;">*</span></label>
+                        <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" maxlength="19">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="userName">Full Name <span style="color: red;">*</span></label>
+                        <input type="text" id="userName" placeholder="John Doe" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="userEmail">Email <span style="color: red;">*</span></label>
+                        <input type="email" id="userEmail" placeholder="john@example.com" required>
+                    </div>
+                    
+                    <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 12px; border-radius: 5px; margin-bottom: 20px; font-size: 13px; color: #856404;">
+                        ⚠️ Demo Mode: Payment will be simulated. No actual charges will be made.
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn btn-back" onclick="goBack()">← Back</button>
+                        <button class="btn btn-pay" onclick="processPayment()">Pay $<span id="payAmount">10.00</span> →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let selectedPaymentMethod = 'upi';
+        
+        function selectPaymentMethod(method, element) {
+            selectedPaymentMethod = method;
+            
+            // Remove selection from all methods
+            document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+            element.classList.add('selected');
+            
+            // Show/hide payment inputs
+            if (method === 'upi') {
+                document.getElementById('upiInput').classList.add('show');
+                document.getElementById('cardInput').style.display = 'none';
+            } else {
+                document.getElementById('upiInput').classList.remove('show');
+                document.getElementById('cardInput').style.display = 'block';
+            }
+        }
+        
+        function goBack() {
+            window.history.back();
+        }
+        
+        function processPayment() {
+            const userName = document.getElementById('userName').value.trim();
+            const userEmail = document.getElementById('userEmail').value.trim();
+            
+            if (!userName || !userEmail) {
+                alert('Please fill in all required fields!');
+                return;
+            }
+            
+            let paymentDetails = {
+                method: selectedPaymentMethod,
+                name: userName,
+                email: userEmail
+            };
+            
+            if (selectedPaymentMethod === 'upi') {
+                const upiId = document.getElementById('upiId').value.trim();
+                if (!upiId) {
+                    alert('Please enter your UPI ID!');
+                    return;
+                }
+                paymentDetails.upiId = upiId;
+            } else {
+                const cardNumber = document.getElementById('cardNumber').value.trim();
+                if (!cardNumber || cardNumber.length < 16) {
+                    alert('Please enter a valid card number!');
+                    return;
+                }
+                paymentDetails.cardNumber = cardNumber;
+            }
+            
+            // Store payment data in localStorage
+            localStorage.setItem('paymentDetails', JSON.stringify(paymentDetails));
+            
+            // Simulate payment processing
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+            
+            // Simulate API call
+            setTimeout(() => {
+                alert('✅ Payment successful! Your booking is confirmed.');
+                
+                // Get booking data from localStorage and send to server
+                const bookingData = JSON.parse(localStorage.getItem('bookingData') || '{}');
+                
+                // Create a form to POST the data
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/confirm-booking';
+                
+                // Add booking data fields
+                for (let key in bookingData) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = bookingData[key];
+                    form.appendChild(input);
+                }
+                
+                // Add payment data
+                const paymentMethodInput = document.createElement('input');
+                paymentMethodInput.type = 'hidden';
+                paymentMethodInput.name = 'paymentMethod';
+                paymentMethodInput.value = paymentDetails.method;
+                form.appendChild(paymentMethodInput);
+                
+                document.body.appendChild(form);
+                form.submit();
+            }, 2000);
+        }
+        
+        // Load booking details from localStorage or URL params
+        function loadPaymentDetails() {
+            const bookingData = JSON.parse(localStorage.getItem('bookingData') || '{}');
+            
+            if (bookingData.date) {
+                document.getElementById('summaryDate').textContent = bookingData.date;
+            }
+            if (bookingData.startTime && bookingData.endTime) {
+                document.getElementById('summaryTime').textContent = bookingData.startTime + ' - ' + bookingData.endTime;
+            }
+            if (bookingData.slot) {
+                document.getElementById('summarySlot').textContent = bookingData.slot;
+            }
+            if (bookingData.totalAmount) {
+                document.getElementById('summaryAmount').textContent = '$' + bookingData.totalAmount;
+                document.getElementById('payAmount').textContent = bookingData.totalAmount;
+            }
+        }
+        
+        // Calculate duration
+        function calculateDuration() {
+            const timeText = document.getElementById('summaryTime').textContent;
+            const times = timeText.split(' - ');
+            if (times.length === 2) {
+                const [fromHr, fromMin] = times[0].split(':').map(Number);
+                const [toHr, toMin] = times[1].split(':').map(Number);
+                
+                let diff = (toHr * 60 + toMin) - (fromHr * 60 + fromMin);
+                if (diff < 0) diff += 24 * 60;
+                
+                const hours = Math.floor(diff / 60);
+                document.getElementById('summaryDuration').textContent = hours + ' hour' + (hours !== 1 ? 's' : '');
+            }
+        }
+        
+        // Load on page load
+        window.addEventListener('load', function() {
+            loadPaymentDetails();
+            calculateDuration();
+        });
+    </script>
+</body>
+</html>
